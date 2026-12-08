@@ -251,6 +251,9 @@ def _hardware(data, creds):
         results = A.verify_manifest_attestations(data)
     except SystemExit as e:  # cryptography missing
         return {"status": "unavailable", "detail": str(e).splitlines()[0], "items": []}
+    except Exception as e:  # a verifier bug is "not checked", never "failed"
+        return {"status": "error", "detail": "the hardware verifier crashed (%s: %s)" % (type(e).__name__, e),
+                "items": []}
     S = data.get("statements") or {}
 
     def agg(checks):

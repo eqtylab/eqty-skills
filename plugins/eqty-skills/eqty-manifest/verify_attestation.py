@@ -508,6 +508,14 @@ TPM_BINDING_REPORTS = {
 }
 
 
+def _evidence_types(ev):
+    """An evidence `type` as a list of strings: W3C allows a string or an array
+    (VComp notary credentials write `["VCompTpmEvidenceV1"]`)."""
+    types = ev.get("type") or []
+    return [t for t in ([types] if isinstance(types, str) else types if isinstance(types, list) else [])
+            if isinstance(t, str)]
+
+
 def _tpm_bindings(m, P, statements, tpm_cred, ak_pem, results):
     """Bind the TPM's attestation key to a hardware report for the same
     identity: that report's signed report_data must commit to the VM's runtime
@@ -520,10 +528,11 @@ def _tpm_bindings(m, P, statements, tpm_cred, ak_pem, results):
         cred = st.get("credential") if isinstance(st.get("credential"), dict) else {}
         ev = cred.get("evidence") or {}
         ud = ((cred.get("credentialSubject") or {}).get("identity") or {}).get("userData") or {}
-        if (cred.get("credentialSubject") or {}).get("id") != did or ev.get("type") not in TPM_BINDING_REPORTS \
+        kind = next((t for t in _evidence_types(ev) if t in TPM_BINDING_REPORTS), None)
+        if (cred.get("credentialSubject") or {}).get("id") != did or kind is None \
                 or ud.get("type") != "sha256" or not ud.get("source"):
             continue
-        field, rd_at, what = TPM_BINDING_REPORTS[ev["type"]]
+        field, rd_at, what = TPM_BINDING_REPORTS[kind]
         report = m.raw_bytes(P.strip_urn(ev.get(field) or ""))
         runtime = m.raw_bytes(P.strip_urn(ud["source"]))
         if report is None or runtime is None:
@@ -581,9 +590,7 @@ def verify_manifest_attestations(data, only_statement_id=None):
         if not isinstance(cred, dict) or "evidence" not in cred:
             continue
         ev = cred["evidence"]
-        types = ev.get("type") or []
-        if isinstance(types, str):
-            types = [types]
+        types = _evidence_types(ev)
         handler = next((EVIDENCE_DISPATCH[t] for t in types if t in EVIDENCE_DISPATCH), None)
         if handler is None:
             results[sid] = {"valid": None, "reason": "unsupported_evidence_type",

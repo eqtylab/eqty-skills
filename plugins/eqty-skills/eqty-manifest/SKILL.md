@@ -267,7 +267,8 @@ How to read it:
 
 Exit code: **0** everything verified, **1** something failed or was tampered
 with, **2** nothing failed but something is unchecked or missing — including a
-missing dependency, when nothing could be checked at all.
+missing dependency, when nothing could be checked at all, and a hardware
+verifier that crashed ("hardware evidence not checked").
 
 ## The core mental model: content-addressing + a DAG
 

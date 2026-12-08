@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 — 2026-12-08
+
+- **Manifests signed by the VComp notary verify again.** Their evidence gives
+  its `type` as an array (`["VCompTpmEvidenceV1"]`), which crashed
+  eqty-manifest's TPM binding check, so `summary.py` and `report.py` printed no
+  verification for any manifest with a TPM quote and exited 1. Both evidence
+  lookups now accept a string or an array
+  ([#2](https://github.com/eqtylab/eqty-skills/issues/2)).
+- **A crashing hardware verifier reads *not checked*, not *failed*.**
+  `summary.py` and `report.py` now print "hardware evidence not checked" with
+  the error, still show the rest of the verification, and exit 2.
+
 ## 0.5.0 — 2026-10-27
 
 - **eqty-explorer no longer includes the chain-of-trust view.** The `trust`
